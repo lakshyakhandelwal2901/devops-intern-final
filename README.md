@@ -22,7 +22,7 @@ This repository demonstrates a complete DevOps workflow using modern open-source
 ##  Project Structure
 
 ```
-devops-intern-final/
+devops-intern-final/test
 ├── README.md                      # This file
 ├── hello.py                       # Sample Python script
 ├── Dockerfile                     # Container configuration
