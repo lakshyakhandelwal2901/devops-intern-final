@@ -1,0 +1,125 @@
+# Grafana Loki Setup Instructions
+
+## Overview
+This document describes how to set up Grafana Loki for log aggregation and monitoring.
+
+## Starting Loki
+
+### 1. Run Loki with Docker
+```bash
+docker run -d --name=loki -p 3100:3100 grafana/loki:latest
+```
+
+### 2. Run Promtail (Log Forwarder)
+```bash
+docker run -d --name=promtail \
+  -v /var/log:/var/log \
+  -v /var/lib/docker/containers:/var/lib/docker/containers:ro \
+  --link loki \
+  grafana/promtail:latest \
+  -config.file=/etc/promtail/config.yml
+```
+
+### 3. Run Grafana (UI for Loki)
+```bash
+docker run -d --name=grafana -p 3000:3000 grafana/grafana:latest
+```
+
+## Configuration
+
+### Loki Data Source in Grafana:
+- URL: http://loki:3100
+- Access: Server (default)
+
+## Viewing Logs
+
+### Using LogCLI:
+```bash
+# Install LogCLI
+go install github.com/grafana/loki/cmd/logcli@latest
+
+# Query logs
+logcli query '{job="varlogs"}' --addr=http://localhost:3100
+```
+
+### Using Grafana UI:
+1. Access Grafana at http://localhost:3000 (admin/admin)
+2. Add Loki as data source
+3. Navigate to Explore
+4. Select Loki data source
+5. Write LogQL query (e.g., {job="varlogs"})
+
+### Using cURL:
+```bash
+# Query Loki API directly
+curl -G -s "http://localhost:3100/loki/api/v1/query" \
+  --data-urlencode 'query={job="varlogs"}' | jq .
+```
+
+## Docker Container Logs to Loki
+
+### Promtail Configuration (promtail-config.yml):
+```yaml
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'container'
+```
+
+## Nomad Integration
+
+For Nomad job logs, configure Promtail to read from Nomad's alloc logs:
+```yaml
+scrape_configs:
+  - job_name: nomad
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nomad
+          __path__: /var/nomad/alloc/*/alloc/logs/*std*.log
+```
+
+## Testing
+
+Verify Loki is running:
+```bash
+curl http://localhost:3100/ready
+```
+
+Expected output: `ready`
+
+## Useful Commands
+
+```bash
+# Check Loki status
+curl http://localhost:3100/metrics
+
+# List available labels
+curl http://localhost:3100/loki/api/v1/labels
+
+# Get label values
+curl http://localhost:3100/loki/api/v1/label/<label_name>/values
+```
+
+## Troubleshooting
+
+- Ensure ports 3100 (Loki) and 3000 (Grafana) are not in use
+- Check Docker logs: `docker logs loki` or `docker logs promtail`
+- Verify network connectivity between containers
+- Ensure log paths are mounted correctly in Promtail
