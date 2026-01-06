@@ -1,7 +1,7 @@
 # DevOps Intern Final Assessment
 
-**Name:** Kattamuri Venkatesh  
-**Date:** January 5, 2026  
+**Name:** Lakshya Khandelwal  
+**Date:** January 6, 2026  
 **Project:** Complete DevOps Workflow Demonstration
 
 [![CI Status](https://github.com/lakshyakhandelwal2901/test/actions/workflows/ci.yml/badge.svg)](https://github.com/lakshyakhandelwal2901/test/actions)
